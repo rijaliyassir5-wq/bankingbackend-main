@@ -1,46 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { appConfig } from './app.config';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { AppComponent } from './app.component';
 import { AuthService } from './services/auth.service';
-
-const API = 'http://localhost:8085';
-
-function token(scope: string): string {
-  const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-  return `${part({ alg: 'HS512' })}.${part({ sub: 'someone', scope })}.signature`;
-}
+import { API, open, startApp } from './testing';
 
 describe('Digital Banking', () => {
   let http: HttpTestingController;
   let router: Router;
 
   beforeEach(() => {
-    localStorage.clear();
-    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
-    http = TestBed.inject(HttpTestingController);
+    http = startApp();
     router = TestBed.inject(Router);
   });
 
   afterEach(() => localStorage.clear());
-
-  async function open(url: string, scope?: string) {
-    if (scope) {
-      TestBed.inject(AuthService).loadProfile({ 'access-token': token(scope) });
-    }
-    const fixture = TestBed.createComponent(AppComponent);
-    await router.navigateByUrl(url);
-    fixture.detectChanges();
-    const page = fixture.nativeElement as HTMLElement;
-    return {
-      page,
-      async settle() {
-        await fixture.whenStable();
-        fixture.detectChanges();
-      }
-    };
-  }
 
   const search = (keyword = '') =>
     http.expectOne(r => r.url.startsWith(API + '/customers/search') &&

@@ -1,0 +1,42 @@
+<div class="container mt-2">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Comptes</span>
+      <a *ngIf="authService.isAdmin" class="btn btn-success btn-sm" routerLink="/admin/new-account"
+         [queryParams]="{ customer: customerId }">Ouvrir un compte</a>
+    </div>
+    <div class="card-body">
+      <p *ngIf="customerId !== null">
+        Comptes d'un seul client. <a routerLink="/admin/accounts">Voir tous les comptes</a>
+      </p>
+
+      <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <p *ngIf="!accounts && !errorMessage">Chargement...</p>
+
+      <ng-container *ngIf="accounts">
+        <p class="text-muted mb-0" *ngIf="visibleAccounts.length === 0">Aucun compte.</p>
+        <div class="table-responsive" *ngIf="visibleAccounts.length > 0">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Client</th><th>Type</th><th>Ouvert le</th><th class="text-end">Solde</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of visibleAccounts">
+                <td>{{ a.customer.name }}</td>
+                <td>{{ typeLabel(a) }}</td>
+                <td>{{ a.createdAt | date: 'dd/MM/yyyy' }}</td>
+                <td class="text-end" [class.text-danger]="a.balance < 0">{{ a.balance | number: '1.2-2' }}</td>
+                <td class="text-end">
+                  <a class="btn btn-outline-primary btn-sm" [routerLink]="['/admin/accounts', a.id]"
+                     [attr.aria-label]="'Voir le compte ' + typeLabel(a) + ' de ' + a.customer.name">Voir</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</div>

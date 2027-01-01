@@ -21,16 +21,20 @@ public class DemoData implements CommandLineRunner {
         if (!bank.listCustomers().isEmpty()) {
             return;
         }
-        for (String name : new String[]{"Amina Demo", "Karim Demo", "Salma Demo"}) {
-            CustomerDTO customer = new CustomerDTO();
-            customer.setName(name);
-            customer.setEmail(name.toLowerCase().replace(' ', '.') + "@example.com");
-            Long id = bank.saveCustomer(customer).getId();
+        open("Amina Demo", "5000", "20000", "1250.50", "300");
+        open("Karim Demo", "820.75", "4500", "640", "150");
+        open("Salma Demo", "12300", "38000", "2100", "950");
+    }
 
-            String current = bank.saveCurrentBankAccount(new BigDecimal("5000"), new BigDecimal("1000"), id).getId();
-            String saving = bank.saveSavingBankAccount(new BigDecimal("20000"), 2.5, id).getId();
-            bank.credit(current, new BigDecimal("1250.50"), "Salary");
-            bank.transfer(current, saving, new BigDecimal("300"), "Monthly savings");
-        }
+    private void open(String name, String currentBalance, String savings, String salary, String saved) {
+        CustomerDTO customer = new CustomerDTO();
+        customer.setName(name);
+        customer.setEmail(name.toLowerCase().replace(' ', '.') + "@example.com");
+        Long id = bank.saveCustomer(customer).getId();
+
+        String current = bank.saveCurrentBankAccount(new BigDecimal(currentBalance), new BigDecimal("1000"), id).getId();
+        String saving = bank.saveSavingBankAccount(new BigDecimal(savings), 2.5, id).getId();
+        bank.credit(current, new BigDecimal(salary), "Salaire");
+        bank.transfer(current, saving, new BigDecimal(saved), "Épargne du mois");
     }
 }

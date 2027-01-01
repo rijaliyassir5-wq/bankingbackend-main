@@ -14,7 +14,7 @@ Application bancaire pour le personnel d'une agence : clients, comptes courants 
 - Un virement est complet ou annulé, même si plusieurs opérations arrivent en même temps
 - Documentation Swagger
 
-L'interface Angular couvre la connexion et les clients. Les comptes et les opérations sont disponibles par l'API (Swagger).
+![Page d'un compte : solde, nouvelle opération et historique](docs/compte.png)
 
 ## Démarrage
 

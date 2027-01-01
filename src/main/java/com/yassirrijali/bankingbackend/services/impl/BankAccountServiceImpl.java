@@ -132,6 +132,7 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     public void debit(String accountId, BigDecimal amount, String description) {
         requireAmount(amount);
+        requireShort(description);
         BankAccount account = lockAccount(accountId);
         BigDecimal available = account.getBalance();
         if (account instanceof CurrentAccount current) {
@@ -147,6 +148,7 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     public void credit(String accountId, BigDecimal amount, String description) {
         requireAmount(amount);
+        requireShort(description);
         BankAccount account = lockAccount(accountId);
         recordOperation(account, OperationType.CREDIT, amount, description);
         account.setBalance(account.getBalance().add(amount));
@@ -155,6 +157,7 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     public void transfer(String accountSource, String accountDestination, BigDecimal amount, String description) {
         requireAmount(amount);
+        requireShort(description);
         if (accountSource == null || accountDestination == null) {
             throw new InvalidOperationException("Les deux comptes sont obligatoires");
         }
@@ -163,10 +166,12 @@ public class BankAccountServiceImpl implements BankAccountService {
         }
         // Always lock in the same order, so that A -> B and B -> A cannot wait for each other.
         Stream.of(accountSource, accountDestination).sorted().forEach(this::lockAccount);
+        String sender = lockAccount(accountSource).getCustomer().getName();
+        String receiver = lockAccount(accountDestination).getCustomer().getName();
 
-        String note = description == null || description.isBlank() ? "" : ": " + description;
-        debit(accountSource, amount, "Transfer to " + accountDestination + note);
-        credit(accountDestination, amount, "Transfer from " + accountSource + note);
+        String note = description == null || description.isBlank() ? "" : " : " + description;
+        debit(accountSource, amount, "Virement vers " + receiver + note);
+        credit(accountDestination, amount, "Virement de " + sender + note);
     }
 
     private BankAccount lockAccount(String accountId) {
@@ -189,6 +194,12 @@ public class BankAccountServiceImpl implements BankAccountService {
             throw new InvalidOperationException("Le montant doit être supérieur à zéro");
         }
         requireCents(amount, "Le montant");
+    }
+
+    private static void requireShort(String description) {
+        if (description != null && description.length() > 255) {
+            throw new InvalidOperationException("La description ne peut pas dépasser 255 caractères");
+        }
     }
 
     private static void requireNotNegative(BigDecimal value, String name) {

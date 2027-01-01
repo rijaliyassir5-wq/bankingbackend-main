@@ -15,6 +15,10 @@ export class AuthService {
 
   constructor(private http: HttpClient, private router: Router) { }
 
+  get isAdmin(): boolean {
+    return !!this.roles?.split(' ').includes('ADMIN');
+  }
+
   public login(username: string, password: string) {
     const options = {
       headers: new HttpHeaders().set('Content-Type', 'application/x-www-form-urlencoded')

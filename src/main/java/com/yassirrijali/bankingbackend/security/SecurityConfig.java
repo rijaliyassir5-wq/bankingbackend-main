@@ -1,5 +1,8 @@
 package com.yassirrijali.bankingbackend.security;
 
+import jakarta.servlet.DispatcherType;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -34,14 +37,25 @@ import javax.crypto.spec.SecretKeySpec;
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
-    @Value("${jwt.secret}")
-    private String secretKey;
+    private static final int MIN_SECRET_BYTES = 64; // HS512
+
+    private final byte[] secretKey;
+
+    public SecurityConfig(@Value("${jwt.secret}") String secret) {
+        this.secretKey = secret.getBytes(StandardCharsets.UTF_8);
+        if (secretKey.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("APP_JWT_SECRET must be at least " + MIN_SECRET_BYTES + " characters long");
+        }
+    }
 
     @Bean
-    public InMemoryUserDetailsManager inMemoryUserDetailsManager(PasswordEncoder passwordEncoder) {
+    public InMemoryUserDetailsManager inMemoryUserDetailsManager(
+            PasswordEncoder passwordEncoder,
+            @Value("${app.security.user-password}") String userPassword,
+            @Value("${app.security.admin-password}") String adminPassword) {
         return new InMemoryUserDetailsManager(
-                User.withUsername("user1").password(passwordEncoder.encode("12345")).authorities("USER").build(),
-                User.withUsername("admin").password(passwordEncoder.encode("12345")).authorities("USER", "ADMIN").build()
+                User.withUsername("user1").password(passwordEncoder.encode(userPassword)).authorities("USER").build(),
+                User.withUsername("admin").password(passwordEncoder.encode(adminPassword)).authorities("USER", "ADMIN").build()
         );
     }
 
@@ -57,7 +71,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(ar -> ar
-                        .requestMatchers("/login/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // Without this, every server error reaches the browser as "401 not logged in".
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/login/**", "/h2-console/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oa -> oa.jwt(Customizer.withDefaults()))
@@ -67,12 +83,12 @@ public class SecurityConfig {
 
     @Bean
     public JwtEncoder jwtEncoder() {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey.getBytes()));
+        return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey));
     }
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey.getBytes(), "HmacSHA512");
+        SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey, "HmacSHA512");
         return NimbusJwtDecoder.withSecretKey(secretKeySpec).macAlgorithm(MacAlgorithm.HS512).build();
     }
 
@@ -85,9 +101,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration corsConfiguration = new CorsConfiguration();
-        corsConfiguration.addAllowedOrigin("*");
+        corsConfiguration.setAllowedOrigins(allowedOrigins);
         corsConfiguration.addAllowedMethod("*");
         corsConfiguration.addAllowedHeader("*");
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

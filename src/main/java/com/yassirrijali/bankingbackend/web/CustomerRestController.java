@@ -1,7 +1,7 @@
 package com.yassirrijali.bankingbackend.web;
 
+import jakarta.validation.Valid;
 import com.yassirrijali.bankingbackend.dto.CustomerDTO;
-import com.yassirrijali.bankingbackend.exceptions.CustomerNotFoundException;
 import com.yassirrijali.bankingbackend.services.BankAccountService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,19 +29,19 @@ public class CustomerRestController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('SCOPE_USER')")
-    public CustomerDTO getCustomer(@PathVariable Long id) throws CustomerNotFoundException {
+    public CustomerDTO getCustomer(@PathVariable Long id) {
         return bankAccountService.getCustomer(id);
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
-    public CustomerDTO saveCustomer(@RequestBody CustomerDTO customerDTO) {
+    public CustomerDTO saveCustomer(@Valid @RequestBody CustomerDTO customerDTO) {
         return bankAccountService.saveCustomer(customerDTO);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
-    public void deleteCustomer(@PathVariable Long id) throws CustomerNotFoundException {
+    public void deleteCustomer(@PathVariable Long id) {
         bankAccountService.deleteCustomer(id);
     }
 }

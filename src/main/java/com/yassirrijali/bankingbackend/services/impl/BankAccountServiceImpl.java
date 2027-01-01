@@ -1,5 +1,8 @@
 package com.yassirrijali.bankingbackend.services.impl;
 
+import com.yassirrijali.bankingbackend.exceptions.CustomerHasAccountsException;
+import com.yassirrijali.bankingbackend.exceptions.InvalidOperationException;
+import java.math.BigDecimal;
 import com.yassirrijali.bankingbackend.dto.*;
 import com.yassirrijali.bankingbackend.entities.*;
 import com.yassirrijali.bankingbackend.exceptions.BalanceNotSufficientException;
@@ -18,6 +21,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Transactional
@@ -40,9 +44,9 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public CustomerDTO getCustomer(Long customerId) throws CustomerNotFoundException {
+    public CustomerDTO getCustomer(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
+                .orElseThrow(() -> new CustomerNotFoundException("Client introuvable"));
         return convertToCustomerDTO(customer);
     }
 
@@ -64,17 +68,22 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public void deleteCustomer(Long customerId) throws CustomerNotFoundException {
+    public void deleteCustomer(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
+                .orElseThrow(() -> new CustomerNotFoundException("Client introuvable"));
+        if (bankAccountRepository.existsByCustomerId(customerId)) {
+            throw new CustomerHasAccountsException("Ce client possède encore des comptes et ne peut pas être supprimé");
+        }
         customerRepository.delete(customer);
     }
 
     // ---- Bank Accounts ----
     @Override
-    public CurrentBankAccountDTO saveCurrentBankAccount(double initialBalance, double overDraft, Long customerId) throws CustomerNotFoundException {
+    public CurrentBankAccountDTO saveCurrentBankAccount(BigDecimal initialBalance, BigDecimal overDraft, Long customerId) {
+        requireNotNegative(initialBalance, "Le solde initial");
+        requireNotNegative(overDraft, "Le découvert");
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
+                .orElseThrow(() -> new CustomerNotFoundException("Client introuvable"));
         CurrentAccount currentAccount = new CurrentAccount();
         currentAccount.setId(UUID.randomUUID().toString());
         currentAccount.setCreatedAt(new Date());
@@ -87,9 +96,13 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public SavingBankAccountDTO saveSavingBankAccount(double initialBalance, double interestRate, Long customerId) throws CustomerNotFoundException {
+    public SavingBankAccountDTO saveSavingBankAccount(BigDecimal initialBalance, double interestRate, Long customerId) {
+        requireNotNegative(initialBalance, "Le solde initial");
+        if (!(interestRate >= 0)) {
+            throw new InvalidOperationException("Le taux d'intérêt ne peut pas être négatif");
+        }
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
+                .orElseThrow(() -> new CustomerNotFoundException("Client introuvable"));
         SavingAccount savingAccount = new SavingAccount();
         savingAccount.setId(UUID.randomUUID().toString());
         savingAccount.setCreatedAt(new Date());
@@ -109,59 +122,93 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public BankAccountDTO getBankAccount(String accountId) throws BankAccountNotFoundException {
+    public BankAccountDTO getBankAccount(String accountId) {
         BankAccount bankAccount = bankAccountRepository.findById(accountId)
-                .orElseThrow(() -> new BankAccountNotFoundException("Account not found"));
+                .orElseThrow(() -> new BankAccountNotFoundException("Compte introuvable"));
         return convertToBankAccountDTO(bankAccount);
     }
 
     // ---- Operations ----
     @Override
-    public void debit(String accountId, double amount, String description) throws BankAccountNotFoundException, BalanceNotSufficientException {
-        BankAccount account = bankAccountRepository.findById(accountId)
-                .orElseThrow(() -> new BankAccountNotFoundException("Account not found"));
-        if (account instanceof CurrentAccount) {
-            double overDraft = ((CurrentAccount) account).getOverDraft();
-            if (account.getBalance() + overDraft < amount)
-                throw new BalanceNotSufficientException("Balance not sufficient");
-        } else {
-            if (account.getBalance() < amount)
-                throw new BalanceNotSufficientException("Balance not sufficient");
+    public void debit(String accountId, BigDecimal amount, String description) {
+        requireAmount(amount);
+        BankAccount account = lockAccount(accountId);
+        BigDecimal available = account.getBalance();
+        if (account instanceof CurrentAccount current) {
+            available = available.add(current.getOverDraft());
         }
-        AccountOperation operation = new AccountOperation();
-        operation.setOperationDate(new Date());
-        operation.setAmount(amount);
-        operation.setType(OperationType.DEBIT);
-        operation.setBankAccount(account);
-        operation.setDescription(description);
-        accountOperationRepository.save(operation);
-        account.setBalance(account.getBalance() - amount);
-        bankAccountRepository.save(account);
+        if (available.compareTo(amount) < 0) {
+            throw new BalanceNotSufficientException("Solde insuffisant");
+        }
+        recordOperation(account, OperationType.DEBIT, amount, description);
+        account.setBalance(account.getBalance().subtract(amount));
     }
 
     @Override
-    public void credit(String accountId, double amount, String description) throws BankAccountNotFoundException {
-        BankAccount account = bankAccountRepository.findById(accountId)
-                .orElseThrow(() -> new BankAccountNotFoundException("Account not found"));
-        AccountOperation operation = new AccountOperation();
-        operation.setOperationDate(new Date());
-        operation.setAmount(amount);
-        operation.setType(OperationType.CREDIT);
-        operation.setBankAccount(account);
-        operation.setDescription(description);
-        accountOperationRepository.save(operation);
-        account.setBalance(account.getBalance() + amount);
-        bankAccountRepository.save(account);
+    public void credit(String accountId, BigDecimal amount, String description) {
+        requireAmount(amount);
+        BankAccount account = lockAccount(accountId);
+        recordOperation(account, OperationType.CREDIT, amount, description);
+        account.setBalance(account.getBalance().add(amount));
     }
 
     @Override
-    public void transfer(String accountSource, String accountDestination, double amount, String description) throws BankAccountNotFoundException, BalanceNotSufficientException {
-        debit(accountSource, amount, "Transfer to " + accountDestination);
-        credit(accountDestination, amount, "Transfer from " + accountSource);
+    public void transfer(String accountSource, String accountDestination, BigDecimal amount, String description) {
+        requireAmount(amount);
+        if (accountSource == null || accountDestination == null) {
+            throw new InvalidOperationException("Les deux comptes sont obligatoires");
+        }
+        if (accountSource.equals(accountDestination)) {
+            throw new InvalidOperationException("Les deux comptes doivent être différents");
+        }
+        // Always lock in the same order, so that A -> B and B -> A cannot wait for each other.
+        Stream.of(accountSource, accountDestination).sorted().forEach(this::lockAccount);
+
+        String note = description == null || description.isBlank() ? "" : ": " + description;
+        debit(accountSource, amount, "Transfer to " + accountDestination + note);
+        credit(accountDestination, amount, "Transfer from " + accountSource + note);
+    }
+
+    private BankAccount lockAccount(String accountId) {
+        return bankAccountRepository.findByIdForUpdate(accountId)
+                .orElseThrow(() -> new BankAccountNotFoundException("Compte introuvable"));
+    }
+
+    private void recordOperation(BankAccount account, OperationType type, BigDecimal amount, String description) {
+        AccountOperation operation = new AccountOperation();
+        operation.setOperationDate(new Date());
+        operation.setAmount(amount);
+        operation.setType(type);
+        operation.setBankAccount(account);
+        operation.setDescription(description);
+        accountOperationRepository.save(operation);
+    }
+
+    private static void requireAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new InvalidOperationException("Le montant doit être supérieur à zéro");
+        }
+        requireCents(amount, "Le montant");
+    }
+
+    private static void requireNotNegative(BigDecimal value, String name) {
+        if (value.signum() < 0) {
+            throw new InvalidOperationException(name + " ne peut pas être négatif");
+        }
+        requireCents(value, name);
+    }
+
+    private static void requireCents(BigDecimal value, String name) {
+        if (value.stripTrailingZeros().scale() > 2) {
+            throw new InvalidOperationException(name + " ne peut pas avoir plus de deux décimales");
+        }
     }
 
     @Override
     public List<AccountOperationDTO> accountHistory(String accountId) {
+        if (!bankAccountRepository.existsById(accountId)) {
+            throw new BankAccountNotFoundException("Compte introuvable");
+        }
         return accountOperationRepository.findByBankAccountId(accountId).stream()
                 .map(op -> {
                     AccountOperationDTO dto = new AccountOperationDTO();

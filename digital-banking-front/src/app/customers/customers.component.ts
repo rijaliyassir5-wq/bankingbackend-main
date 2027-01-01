@@ -1,10 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Observable, catchError, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError } from 'rxjs';
 import { Customer } from '../models/customer.model';
 import { CustomerService } from '../services/customer.service';
 import { AuthService } from '../services/auth.service';
+import { errorMessage } from '../services/error-message';
 
 @Component({
   selector: 'app-customers',
@@ -15,7 +16,8 @@ import { AuthService } from '../services/auth.service';
 })
 export class CustomersComponent implements OnInit {
   customers$!: Observable<Array<Customer>>;
-  errorMessage!: string;
+  errorMessage = '';
+  deleteError = '';
   searchFormGroup!: FormGroup;
 
   constructor(
@@ -37,10 +39,12 @@ export class CustomersComponent implements OnInit {
 
   handleSearchCustomers() {
     const kw = this.searchFormGroup?.value.keyword;
+    this.errorMessage = '';
+    this.deleteError = '';
     this.customers$ = this.customerService.searchCustomers(kw).pipe(
       catchError(err => {
-        this.errorMessage = err.message;
-        return throwError(() => err);
+        this.errorMessage = errorMessage(err);
+        return EMPTY;
       })
     );
   }
@@ -53,7 +57,7 @@ export class CustomersComponent implements OnInit {
         this.handleSearchCustomers();
       },
       error: err => {
-        console.log(err);
+        this.deleteError = errorMessage(err);
       }
     });
   }

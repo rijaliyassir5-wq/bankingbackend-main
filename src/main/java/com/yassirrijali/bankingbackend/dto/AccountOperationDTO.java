@@ -1,5 +1,6 @@
 package com.yassirrijali.bankingbackend.dto;
 
+import java.math.BigDecimal;
 import lombok.Data;
 import java.util.Date;
 
@@ -7,7 +8,7 @@ import java.util.Date;
 public class AccountOperationDTO {
     private Long id;
     private Date operationDate;
-    private double amount;
+    private BigDecimal amount;
     private String type;
     private String description;
 }

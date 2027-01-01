@@ -5,16 +5,16 @@
       <form [formGroup]="loginFormGroup" (ngSubmit)="handleLogin()">
         <div class="mb-3">
           <label class="form-label">Utilisateur</label>
-          <input type="text" formControlName="username" class="form-control" placeholder="user1 ou admin">
+          <input type="text" formControlName="username" class="form-control" autocomplete="username">
         </div>
         <div class="mb-3">
           <label class="form-label">Mot de passe</label>
-          <input type="password" formControlName="password" class="form-control" placeholder="12345">
+          <input type="password" formControlName="password" class="form-control" autocomplete="current-password">
         </div>
         <button type="submit" class="btn btn-primary w-100">Se connecter</button>
       </form>
       <div class="text-danger mt-3" *ngIf="errorMessage">{{ errorMessage }}</div>
-      <p class="text-muted mt-3 small">
+      <p class="text-muted mt-3 small" *ngIf="showDemoAccounts">
         user1 / 12345 (USER) — admin / 12345 (USER + ADMIN)
       </p>
     </div>

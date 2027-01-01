@@ -17,6 +17,7 @@
             Email invalide
           </div>
         </div>
+        <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
         <button class="btn btn-success" [disabled]="newCustomerFormGroup.invalid">Enregistrer</button>
       </form>
     </div>

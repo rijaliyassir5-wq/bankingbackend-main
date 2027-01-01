@@ -19,7 +19,11 @@ export class AppComponent implements OnInit {
     if (window.location.pathname !== '/login') {
       const token = window.localStorage.getItem('jwt-token');
       if (token) {
-        this.authService.loadProfile({ 'access-token': token });
+        try {
+          this.authService.loadProfile({ 'access-token': token });
+        } catch {
+          this.authService.logout();
+        }
       }
     }
   }

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CustomerService } from '../services/customer.service';
+import { errorMessage } from '../services/error-message';
 
 @Component({
   selector: 'app-new-customer',
@@ -13,6 +14,7 @@ import { CustomerService } from '../services/customer.service';
 })
 export class NewCustomerComponent implements OnInit {
   newCustomerFormGroup!: FormGroup;
+  errorMessage = '';
 
   constructor(
     private fb: FormBuilder,
@@ -32,10 +34,10 @@ export class NewCustomerComponent implements OnInit {
     this.customerService.saveCustomer(customer).subscribe({
       next: () => {
         alert('Client enregistré avec succès !');
-        this.router.navigateByUrl('/customers');
+        this.router.navigateByUrl('/admin/customers');
       },
       error: err => {
-        console.log(err);
+        this.errorMessage = errorMessage(err);
       }
     });
   }

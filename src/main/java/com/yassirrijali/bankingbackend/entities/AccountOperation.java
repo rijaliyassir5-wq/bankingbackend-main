@@ -1,19 +1,22 @@
 package com.yassirrijali.bankingbackend.entities;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
 @Entity
-@Data @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class AccountOperation {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Date operationDate;
-    private double amount;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal amount;
     @Enumerated(EnumType.STRING)
     private OperationType type;
     @ManyToOne

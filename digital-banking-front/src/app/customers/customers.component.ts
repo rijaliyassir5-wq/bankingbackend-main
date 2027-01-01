@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Observable, catchError, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError } from 'rxjs';
 import { Customer } from '../models/customer.model';
 import { CustomerService } from '../services/customer.service';
 import { AuthService } from '../services/auth.service';
@@ -44,7 +44,7 @@ export class CustomersComponent implements OnInit {
     this.customers$ = this.customerService.searchCustomers(kw).pipe(
       catchError(err => {
         this.errorMessage = errorMessage(err);
-        return throwError(() => err);
+        return EMPTY;
       })
     );
   }

@@ -29,7 +29,8 @@
               <td>{{c.name}}</td>
               <td>{{c.email}}</td>
               <td>
-                <button *ngIf="isAdmin()" (click)="handleDeleteCustomer(c)" class="btn btn-danger" [attr.aria-label]="'Supprimer ' + c.name">
+                <a class="btn btn-outline-primary me-2" routerLink="/admin/accounts" [queryParams]="{ customer: c.id }" [attr.aria-label]="'Comptes de ' + c.name">Comptes</a>
+                <button *ngIf="authService.isAdmin" (click)="handleDeleteCustomer(c)" class="btn btn-danger" [attr.aria-label]="'Supprimer ' + c.name">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>

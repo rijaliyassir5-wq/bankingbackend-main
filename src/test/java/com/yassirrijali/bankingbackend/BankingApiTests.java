@@ -56,6 +56,19 @@ class BankingApiTests {
         assertThat(balance(to)).isEqualTo(40.10);
         assertThat(operations(from)).hasSize(1);
         assertThat(operations(to)).hasSize(1);
+        assertThat(operations(from).get(0).path("description").asText()).isEqualTo("Virement vers Amina Test");
+        assertThat(operations(to).get(0).path("description").asText()).isEqualTo("Virement de Amina Test");
+    }
+
+    @Test
+    void tooLongDescriptionsAreRefused() throws Exception {
+        String account = currentAccount("100", "0");
+
+        ResponseEntity<String> response = post("/accounts/credit",
+                "{\"accountId\":\"" + account + "\",\"amount\":5,\"description\":\"" + "x".repeat(256) + "\"}");
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(balance(account)).isEqualTo(100);
     }
 
     @Test

@@ -1,0 +1,40 @@
+<div class="container mt-2" style="max-width: 640px;">
+  <div class="card">
+    <div class="card-header">Ouvrir un compte</div>
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="mb-3">
+          <label class="form-label" for="customer">Client</label>
+          <select id="customer" class="form-select" formControlName="customer">
+            <option value="">Choisir un client</option>
+            <option *ngFor="let c of customers" [value]="c.id">{{ c.name }} ({{ c.email }})</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="type">Type de compte</label>
+          <select id="type" class="form-select" formControlName="type">
+            <option value="current">Courant</option>
+            <option value="saving">Épargne</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="balance">Solde initial</label>
+          <input id="balance" type="number" min="0" step="0.01" class="form-control" formControlName="balance">
+          <div class="text-danger" *ngIf="form.controls.balance.errors">Zéro ou plus, avec deux décimales au maximum</div>
+        </div>
+        <div class="mb-3" *ngIf="!isSaving">
+          <label class="form-label" for="overDraft">Découvert autorisé</label>
+          <input id="overDraft" type="number" min="0" step="0.01" class="form-control" formControlName="overDraft">
+          <div class="text-danger" *ngIf="form.controls.overDraft.errors">Zéro ou plus, avec deux décimales au maximum</div>
+        </div>
+        <div class="mb-3" *ngIf="isSaving">
+          <label class="form-label" for="rate">Taux d'intérêt (%)</label>
+          <input id="rate" type="number" min="0" step="0.01" class="form-control" formControlName="rate">
+          <div class="text-danger" *ngIf="form.controls.rate.errors">Zéro ou plus</div>
+        </div>
+        <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+        <button type="submit" class="btn btn-success" [disabled]="!canSubmit">Ouvrir le compte</button>
+      </form>
+    </div>
+  </div>
+</div>

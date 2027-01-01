@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { EMPTY, Observable, catchError } from 'rxjs';
 import { Customer } from '../models/customer.model';
@@ -10,7 +11,7 @@ import { errorMessage } from '../services/error-message';
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.css'
 })
@@ -25,10 +26,6 @@ export class CustomersComponent implements OnInit {
     private fb: FormBuilder,
     public authService: AuthService
   ) { }
-
-  isAdmin(): boolean {
-    return this.authService.roles && this.authService.roles.includes('ADMIN');
-  }
 
   ngOnInit(): void {
     this.searchFormGroup = this.fb.group({

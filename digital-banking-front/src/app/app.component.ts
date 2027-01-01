@@ -31,8 +31,4 @@ export class AppComponent implements OnInit {
   handleLogout() {
     this.authService.logout();
   }
-
-  isAdmin(): boolean {
-    return this.authService.roles && this.authService.roles.includes('ADMIN');
-  }
 }

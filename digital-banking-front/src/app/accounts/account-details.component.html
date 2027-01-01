@@ -1,0 +1,86 @@
+<div class="container mt-2">
+  <p class="mb-2"><a routerLink="/admin/accounts">Tous les comptes</a></p>
+  <div class="alert alert-danger" role="alert" *ngIf="loadError">{{ loadError }}</div>
+  <p *ngIf="!account && !loadError">Chargement...</p>
+
+  <ng-container *ngIf="account as a">
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap justify-content-between gap-3">
+        <div>
+          <h1 class="h4 mb-1">{{ a.customer.name }}</h1>
+          <div>Compte {{ typeLabel(a) | lowercase }}, ouvert le {{ a.createdAt | date: 'dd/MM/yyyy' }}</div>
+          <div class="text-muted small">{{ a.id }}</div>
+        </div>
+        <div class="text-sm-end">
+          <div class="h3 mb-1" [class.text-danger]="a.balance < 0">{{ a.balance | number: '1.2-2' }}</div>
+          <div class="text-muted" *ngIf="a.type === 'CurrentAccount'">Découvert autorisé : {{ a.overDraft | number: '1.2-2' }}</div>
+          <div class="text-muted" *ngIf="a.type === 'SavingAccount'">Taux d'intérêt : {{ a.interestRate | number }} %</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-4" *ngIf="authService.isAdmin">
+        <div class="card">
+          <div class="card-header">Nouvelle opération</div>
+          <div class="card-body">
+            <form [formGroup]="form" (ngSubmit)="submit()">
+              <div class="mb-3">
+                <label class="form-label" for="kind">Type</label>
+                <select id="kind" class="form-select" formControlName="kind">
+                  <option value="credit">Dépôt</option>
+                  <option value="debit">Retrait</option>
+                  <option value="transfer">Virement</option>
+                </select>
+              </div>
+              <div class="mb-3" *ngIf="isTransfer">
+                <label class="form-label" for="destination">Vers le compte</label>
+                <select id="destination" class="form-select" formControlName="destination">
+                  <option value="">Choisir un compte</option>
+                  <option *ngFor="let d of destinations" [value]="d.id">{{ d.customer.name }}, {{ typeLabel(d) | lowercase }} ({{ d.id.slice(0, 8) }})</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="amount">Montant</label>
+                <input id="amount" type="number" min="0.01" step="0.01" class="form-control" formControlName="amount">
+                <div class="text-danger" *ngIf="form.controls.amount.dirty && form.controls.amount.errors">
+                  Montant supérieur à zéro, avec deux décimales au maximum
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="description">Description</label>
+                <input id="description" type="text" maxlength="100" class="form-control" formControlName="description">
+              </div>
+              <div class="alert alert-danger" role="alert" *ngIf="operationError">{{ operationError }}</div>
+              <div class="alert alert-success" role="status" *ngIf="done">{{ done }}</div>
+              <button type="submit" class="btn btn-primary w-100" [disabled]="!canSubmit">Enregistrer</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <div class="card-header">Historique</div>
+          <div class="card-body">
+            <p class="text-muted mb-0" *ngIf="operations.length === 0">Aucune opération.</p>
+            <div class="table-responsive" *ngIf="operations.length > 0">
+              <table class="table mb-0">
+                <thead>
+                  <tr><th>Date</th><th>Description</th><th class="text-end">Montant</th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let o of operations">
+                    <td class="text-nowrap">{{ o.operationDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="text-break">{{ o.description }}</td>
+                    <td class="text-end text-nowrap" [class.text-success]="o.type === 'CREDIT'">{{ o.type === 'CREDIT' ? '+' : '−' }}{{ o.amount | number: '1.2-2' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

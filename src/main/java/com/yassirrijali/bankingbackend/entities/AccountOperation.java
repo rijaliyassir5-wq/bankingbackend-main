@@ -22,5 +22,6 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "account_id")
     private BankAccount bankAccount;
+    @Column(length = 500) // a transfer adds the other customer's name
     private String description;
 }

@@ -27,9 +27,9 @@ export class AuthService {
   }
 
   public loadProfile(data: any) {
+    const decodedJwt: any = jwtDecode(data['access-token']);
     this.isAuthenticated = true;
     this.accessToken = data['access-token'];
-    const decodedJwt: any = jwtDecode(this.accessToken);
     this.username = decodedJwt.sub;
     this.roles = decodedJwt.scope;
     window.localStorage.setItem('jwt-token', this.accessToken);
@@ -42,13 +42,5 @@ export class AuthService {
     this.roles = undefined;
     window.localStorage.removeItem('jwt-token');
     this.router.navigateByUrl('/login');
-  }
-
-  public loadTokenFromLocalStorage() {
-    const token = window.localStorage.getItem('jwt-token');
-    if (token) {
-      this.loadProfile({ 'access-token': token });
-      this.router.navigateByUrl('/admin/customers');
-    }
   }
 }

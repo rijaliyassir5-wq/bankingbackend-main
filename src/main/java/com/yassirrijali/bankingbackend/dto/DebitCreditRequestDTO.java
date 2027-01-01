@@ -1,10 +1,11 @@
 package com.yassirrijali.bankingbackend.dto;
 
+import java.math.BigDecimal;
 import lombok.Data;
 
 @Data
 public class DebitCreditRequestDTO {
     private String accountId;
-    private double amount;
+    private BigDecimal amount;
     private String description;
 }

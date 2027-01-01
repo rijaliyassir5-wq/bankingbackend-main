@@ -15,7 +15,7 @@ export class CustomerService {
   }
 
   public searchCustomers(keyword: string): Observable<Array<Customer>> {
-    return this.http.get<Array<Customer>>(environment.backendHost + '/customers/search?keyword=' + keyword);
+    return this.http.get<Array<Customer>>(environment.backendHost + '/customers/search', { params: { keyword } });
   }
 
   public saveCustomer(customer: Customer): Observable<Customer> {

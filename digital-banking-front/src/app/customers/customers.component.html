@@ -6,14 +6,16 @@
         <div *ngIf="searchFormGroup">
           <form [formGroup]="searchFormGroup" (ngSubmit)="handleSearchCustomers()">
             <div class="input-group">
-              <label class="input-group-text">Keyword :</label>
+              <label class="input-group-text">Rechercher</label>
               <input type="text" formControlName="keyword" class="form-control">
-              <button class="btn btn-info">
+              <button class="btn btn-info" aria-label="Rechercher">
                 <i class="bi bi-search"></i>
               </button>
             </div>
           </form>
         </div>
+
+        <div class="alert alert-danger mt-2" role="alert" *ngIf="deleteError">{{deleteError}}</div>
 
         <table class="table mt-2">
           <thead>
@@ -27,7 +29,7 @@
               <td>{{c.name}}</td>
               <td>{{c.email}}</td>
               <td>
-                <button *ngIf="isAdmin()" (click)="handleDeleteCustomer(c)" class="btn btn-danger">
+                <button *ngIf="isAdmin()" (click)="handleDeleteCustomer(c)" class="btn btn-danger" [attr.aria-label]="'Supprimer ' + c.name">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -45,7 +47,7 @@
       </div>
     </ng-container>
     <ng-template #loading>
-      Loading...
+      Chargement...
     </ng-template>
   </ng-template>
 </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, isDevMode } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -14,6 +14,7 @@ import { AuthService } from '../services/auth.service';
 export class LoginComponent implements OnInit {
   loginFormGroup!: FormGroup;
   errorMessage: any;
+  showDemoAccounts = isDevMode();
 
   constructor(private fb: FormBuilder, private authService: AuthService, private router: Router) { }
 

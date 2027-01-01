@@ -1,27 +1,25 @@
 package com.yassirrijali.bankingbackend.services;
 
+import java.math.BigDecimal;
 import com.yassirrijali.bankingbackend.dto.*;
-import com.yassirrijali.bankingbackend.exceptions.BalanceNotSufficientException;
-import com.yassirrijali.bankingbackend.exceptions.BankAccountNotFoundException;
-import com.yassirrijali.bankingbackend.exceptions.CustomerNotFoundException;
 
 import java.util.List;
 
 public interface BankAccountService {
     CustomerDTO saveCustomer(CustomerDTO customerDTO);
-    CustomerDTO getCustomer(Long customerId) throws CustomerNotFoundException;
+    CustomerDTO getCustomer(Long customerId);
     List<CustomerDTO> listCustomers();
     List<CustomerDTO> searchCustomers(String keyword);
-    void deleteCustomer(Long customerId) throws CustomerNotFoundException;
+    void deleteCustomer(Long customerId);
 
-    CurrentBankAccountDTO saveCurrentBankAccount(double initialBalance, double overDraft, Long customerId) throws CustomerNotFoundException;
-    SavingBankAccountDTO saveSavingBankAccount(double initialBalance, double interestRate, Long customerId) throws CustomerNotFoundException;
+    CurrentBankAccountDTO saveCurrentBankAccount(BigDecimal initialBalance, BigDecimal overDraft, Long customerId);
+    SavingBankAccountDTO saveSavingBankAccount(BigDecimal initialBalance, double interestRate, Long customerId);
     List<BankAccountDTO> bankAccountList();
 
-    BankAccountDTO getBankAccount(String accountId) throws BankAccountNotFoundException;
-    void debit(String accountId, double amount, String description) throws BankAccountNotFoundException, BalanceNotSufficientException;
-    void credit(String accountId, double amount, String description) throws BankAccountNotFoundException;
-    void transfer(String accountSource, String accountDestination, double amount, String description) throws BankAccountNotFoundException, BalanceNotSufficientException;
+    BankAccountDTO getBankAccount(String accountId);
+    void debit(String accountId, BigDecimal amount, String description);
+    void credit(String accountId, BigDecimal amount, String description);
+    void transfer(String accountSource, String accountDestination, BigDecimal amount, String description);
 
     List<AccountOperationDTO> accountHistory(String accountId);
 }

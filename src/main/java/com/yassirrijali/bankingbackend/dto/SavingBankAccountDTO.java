@@ -1,12 +1,13 @@
 package com.yassirrijali.bankingbackend.dto;
 
+import java.math.BigDecimal;
 import lombok.Data;
 import java.util.Date;
 
 @Data
 public class SavingBankAccountDTO {
     private String id;
-    private double balance;
+    private BigDecimal balance;
     private Date createdAt;
     private String status;
     private CustomerDTO customer;
